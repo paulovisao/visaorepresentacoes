@@ -1,0 +1,2145 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>VISÃO REPRESENTAÇÕES - Gestão de Arquivos</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --primary: #1a5f9e;
+            --primary-dark: #134a7c;
+            --primary-light: #2d7cb5;
+            --danger: #dc3545;
+            --success: #28a745;
+            --warning: #ffc107;
+            --bg-color: #f5f7fa;
+            --sidebar-bg: #ffffff;
+            --text-primary: #2c3e50;
+            --text-secondary: #6c757d;
+            --border-color: #dee2e6;
+            --hover-bg: #e3f2fd;
+            --restricted-bg: #ffebee;
+            --restricted-color: #c62828;
+            --folder-color: #ffa726;
+        }
+
+        body {
+            font-family: 'Segoe UI', Roboto, Arial, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-primary);
+            overflow: hidden;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        /* Telas de Autenticação */
+        .auth-container {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(135deg, var(--primary) 0%, #0d324d 100%);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 2000;
+            padding: 20px;
+            transition: opacity 0.3s;
+        }
+
+        .auth-container.hidden {
+            opacity: 0;
+            pointer-events: none;
+        }
+
+        .auth-box {
+            background: white;
+            padding: 40px;
+            border-radius: 16px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            width: 100%;
+            max-width: 420px;
+            text-align: center;
+        }
+
+        .company-logo {
+            font-size: 48px;
+            color: var(--primary);
+            margin-bottom: 16px;
+        }
+
+        .company-name {
+            font-size: 24px;
+            font-weight: 700;
+            color: var(--primary);
+            margin-bottom: 8px;
+            letter-spacing: 1px;
+        }
+
+        .auth-subtitle {
+            font-size: 14px;
+            color: var(--text-secondary);
+            margin-bottom: 30px;
+            font-weight: 400;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+            text-align: left;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 6px;
+            font-size: 14px;
+            font-weight: 600;
+            color: var(--text-secondary);
+        }
+
+        .form-group input {
+            width: 100%;
+            padding: 12px 16px;
+            border: 2px solid var(--border-color);
+            border-radius: 8px;
+            font-size: 16px;
+            transition: all 0.3s;
+        }
+
+        .form-group input:focus {
+            outline: none;
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px rgba(26, 95, 158, 0.1);
+        }
+
+        .btn {
+            width: 100%;
+            padding: 12px;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+            display: inline-flex;
+            justify-content: center;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .btn-primary {
+            background-color: var(--primary);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background-color: var(--primary-dark);
+            transform: translateY(-1px);
+            box-shadow: 0 4px 12px rgba(26, 95, 158, 0.4);
+        }
+
+        .btn-secondary {
+            background-color: white;
+            color: var(--text-primary);
+            border: 1px solid var(--border-color);
+        }
+
+        .error-message {
+            color: var(--danger);
+            font-size: 13px;
+            margin-top: 8px;
+            display: none;
+            padding: 8px;
+            background: #ffebee;
+            border-radius: 4px;
+        }
+        .error-message.show { display: block; }
+
+        .info-box {
+            margin-top: 20px;
+            padding: 12px;
+            background: #e3f2fd;
+            border-radius: 8px;
+            font-size: 12px;
+            color: var(--primary);
+            border-left: 3px solid var(--primary);
+            text-align: left;
+        }
+
+        /* Simulação de E-mail (2FA) */
+        .email-sim-modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.8);
+            z-index: 2500;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+        .email-sim-modal.active { display: flex; }
+
+        .email-window {
+            background: white;
+            width: 100%;
+            max-width: 500px;
+            border-radius: 12px;
+            overflow: hidden;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+        }
+
+        .email-header {
+            background: #ea4335;
+            color: white;
+            padding: 16px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .email-body {
+            padding: 24px;
+            font-family: Arial, sans-serif;
+            line-height: 1.6;
+        }
+
+        .email-code-box {
+            background: #f8f9fa;
+            border: 2px dashed var(--border-color);
+            padding: 20px;
+            text-align: center;
+            margin: 20px 0;
+            border-radius: 8px;
+        }
+
+        .email-code {
+            font-family: monospace;
+            font-size: 32px;
+            letter-spacing: 8px;
+            color: var(--primary);
+            font-weight: bold;
+        }
+
+        /* Layout Principal - Responsivo */
+        .app-container {
+            display: none;
+            height: 100vh;
+            grid-template-columns: 280px 1fr;
+        }
+
+        .app-container.active { display: grid; }
+
+        .sidebar {
+            background: var(--sidebar-bg);
+            border-right: 1px solid var(--border-color);
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            transition: transform 0.3s;
+        }
+
+        .mobile-menu-btn {
+            display: none;
+            position: fixed;
+            top: 80px;
+            left: 10px;
+            z-index: 100;
+            background: var(--primary);
+            color: white;
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            border: none;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.2);
+        }
+
+        .sidebar-header {
+            padding: 20px;
+            border-bottom: 1px solid var(--border-color);
+            background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+            color: white;
+        }
+
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            font-size: 18px;
+            font-weight: 700;
+        }
+
+        .brand small {
+            font-size: 11px;
+            opacity: 0.9;
+            font-weight: 400;
+            display: block;
+            margin-top: 2px;
+        }
+
+        .user-info {
+            padding: 16px;
+            border-bottom: 1px solid var(--border-color);
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            background: white;
+        }
+
+        .user-avatar {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            background: var(--primary);
+            color: white;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 600;
+            font-size: 16px;
+            flex-shrink: 0;
+        }
+
+        .user-details {
+            min-width: 0;
+            flex: 1;
+        }
+
+        .user-details h3 {
+            font-size: 14px;
+            font-weight: 600;
+            margin-bottom: 2px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .user-details span {
+            font-size: 12px;
+            color: var(--text-secondary);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            display: block;
+        }
+
+        .admin-badge {
+            display: inline-block;
+            padding: 2px 8px;
+            background: var(--success);
+            color: white;
+            border-radius: 12px;
+            font-size: 10px;
+            margin-top: 4px;
+            font-weight: 700;
+        }
+
+        .sidebar-actions {
+            padding: 12px;
+            border-bottom: 1px solid var(--border-color);
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .btn-sidebar {
+            flex: 1;
+            min-width: 80px;
+            padding: 8px;
+            border: 1px solid var(--border-color);
+            background: white;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            transition: all 0.2s;
+        }
+
+        .tree-container {
+            flex: 1;
+            overflow-y: auto;
+            padding: 12px;
+            -webkit-overflow-scrolling: touch;
+        }
+
+        .tree-item { margin-bottom: 2px; }
+        .tree-header {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 10px 8px;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: all 0.2s;
+            font-size: 14px;
+            min-height: 44px;
+        }
+        .tree-header:hover { background: var(--bg-color); }
+        .tree-header.active {
+            background: var(--hover-bg);
+            color: var(--primary);
+            font-weight: 500;
+        }
+
+        .main-content {
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            position: relative;
+        }
+
+        .top-bar {
+            background: white;
+            padding: 12px 16px;
+            border-bottom: 1px solid var(--border-color);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .breadcrumb {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 16px;
+            font-weight: 600;
+            overflow: hidden;
+            white-space: nowrap;
+            text-overflow: ellipsis;
+            min-width: 0;
+        }
+
+        .breadcrumb a {
+            color: var(--primary);
+            text-decoration: none;
+            cursor: pointer;
+        }
+
+        .breadcrumb i {
+            color: var(--text-secondary);
+            font-size: 12px;
+        }
+
+        .top-actions {
+            display: flex;
+            gap: 8px;
+            align-items: center;
+        }
+
+        .btn-new {
+            background: var(--primary);
+            color: white;
+            padding: 8px 16px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            font-weight: 500;
+            font-size: 13px;
+            white-space: nowrap;
+        }
+
+        .search-box { position: relative; }
+        .search-box input {
+            padding: 8px 12px 8px 32px;
+            border: 1px solid var(--border-color);
+            border-radius: 20px;
+            width: 180px;
+            font-size: 14px;
+        }
+        .search-box input:focus {
+            outline: none;
+            border-color: var(--primary);
+            width: 200px;
+        }
+        .search-box i {
+            position: absolute;
+            left: 10px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: var(--text-secondary);
+            font-size: 13px;
+        }
+
+        .content-area {
+            flex: 1;
+            padding: 16px;
+            overflow-y: auto;
+            -webkit-overflow-scrolling: touch;
+        }
+
+        .section-title {
+            font-size: 12px;
+            font-weight: 700;
+            color: var(--text-secondary);
+            margin-bottom: 12px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .items-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+            gap: 16px;
+            margin-bottom: 24px;
+        }
+
+        /* NOVO LAYOUT DOS CARDS DE ARQUIVO - FUNDO AZUL */
+        .item-card {
+            background: var(--primary);
+            border: 2px solid var(--primary);
+            border-radius: 12px;
+            padding: 20px;
+            cursor: pointer;
+            transition: all 0.3s;
+            position: relative;
+            text-align: center;
+            box-shadow: 0 4px 6px rgba(26, 95, 158, 0.2);
+        }
+        
+        .item-card:hover {
+            background: var(--primary-dark);
+            border-color: var(--primary-dark);
+            transform: translateY(-3px);
+            box-shadow: 0 8px 16px rgba(26, 95, 158, 0.3);
+        }
+
+        /* Cards de pasta mantém cor diferente para distinção */
+        .item-card.folder-card {
+            background: white;
+            border: 1px solid var(--border-color);
+            color: var(--text-primary);
+        }
+        
+        .item-card.folder-card:hover {
+            background: var(--hover-bg);
+            border-color: var(--primary);
+        }
+        
+        .item-card.folder-card .item-name {
+            color: var(--text-primary);
+        }
+        
+        .item-card.folder-card .item-description {
+            color: var(--text-secondary);
+            background: #f8f9fa;
+            border-left-color: var(--folder-color);
+        }
+
+        .folder-icon-large {
+            font-size: 40px;
+            color: var(--folder-color);
+            margin-bottom: 8px;
+        }
+        
+        .file-icon-large {
+            width: 48px;
+            height: 48px;
+            margin: 0 auto 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 10px;
+            font-size: 24px;
+            background: rgba(255, 255, 255, 0.2);
+            color: white;
+        }
+
+        .item-name {
+            font-size: 15px;
+            font-weight: 600;
+            margin-bottom: 6px;
+            color: white;
+            word-wrap: break-word;
+            line-height: 1.3;
+        }
+        
+        .item-description {
+            font-size: 12px;
+            color: rgba(255, 255, 255, 0.9);
+            margin-top: 8px;
+            padding: 8px;
+            background: rgba(255, 255, 255, 0.15);
+            border-radius: 6px;
+            border-left: 3px solid rgba(255, 255, 255, 0.5);
+            text-align: left;
+            line-height: 1.4;
+            max-height: 80px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            display: -webkit-box;
+            -webkit-line-clamp: 3;
+            -webkit-box-orient: vertical;
+        }
+        
+        .item-description:empty {
+            display: none;
+        }
+
+        .item-meta {
+            font-size: 11px;
+            color: rgba(255, 255, 255, 0.8);
+            margin-top: 6px;
+            font-weight: 500;
+        }
+
+        .item-actions {
+            position: absolute;
+            top: 8px;
+            right: 8px;
+            display: none;
+            gap: 4px;
+        }
+
+        .item-card:hover .item-actions {
+            display: flex;
+        }
+
+        .action-btn {
+            width: 32px;
+            height: 32px;
+            border: none;
+            background: rgba(255, 255, 255, 0.9);
+            border-radius: 50%;
+            cursor: pointer;
+            color: var(--primary);
+            box-shadow: 0 2px 4px rgba(0,0,0,0.2);
+            font-size: 13px;
+            transition: all 0.2s;
+        }
+
+        .action-btn:hover {
+            background: white;
+            transform: scale(1.1);
+        }
+
+        .restricted-badge {
+            position: absolute;
+            top: 8px;
+            left: 8px;
+            background: var(--restricted-color);
+            color: white;
+            padding: 3px 10px;
+            border-radius: 12px;
+            font-size: 10px;
+            font-weight: 700;
+            letter-spacing: 0.5px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.2);
+        }
+
+        /* Modais Responsivos */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.5);
+            z-index: 3000;
+            justify-content: center;
+            align-items: flex-end;
+            padding: 0;
+        }
+        .modal.active { display: flex; }
+
+        .modal-content {
+            background: white;
+            border-radius: 16px 16px 0 0;
+            width: 100%;
+            max-width: 600px;
+            max-height: 90vh;
+            overflow-y: auto;
+            animation: slideUp 0.3s;
+        }
+
+        @keyframes slideUp {
+            from { transform: translateY(100%); }
+            to { transform: translateY(0); }
+        }
+
+        .modal-header {
+            padding: 16px 20px;
+            border-bottom: 1px solid var(--border-color);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            position: sticky;
+            top: 0;
+            background: white;
+            z-index: 10;
+        }
+
+        .modal-body { padding: 20px; }
+        .modal-footer {
+            padding: 16px 20px;
+            border-top: 1px solid var(--border-color);
+            display: flex;
+            gap: 10px;
+            flex-direction: row-reverse;
+        }
+
+        .form-input {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            font-size: 16px;
+            margin-top: 6px;
+        }
+        
+        textarea.form-input {
+            min-height: 80px;
+            resize: vertical;
+            font-family: inherit;
+        }
+
+        /* Responsividade Mobile */
+        @media (max-width: 768px) {
+            .app-container { grid-template-columns: 1fr; }
+            
+            .sidebar {
+                position: fixed;
+                left: -100%;
+                top: 0;
+                width: 280px;
+                height: 100vh;
+                z-index: 500;
+                box-shadow: 2px 0 8px rgba(0,0,0,0.1);
+            }
+            .sidebar.open { left: 0; }
+            
+            .mobile-menu-btn { display: flex; align-items: center; justify-content: center; }
+            
+            .auth-box { padding: 24px; margin: 10px; }
+            .company-name { font-size: 20px; }
+            
+            .items-grid { grid-template-columns: repeat(2, 1fr); gap: 12px; }
+            .item-card { padding: 16px 12px; }
+            
+            .search-box input { width: 140px; font-size: 13px; }
+            .search-box input:focus { width: 160px; }
+            
+            .btn-new span { display: none; }
+            .btn-new { padding: 8px 12px; }
+            
+            .breadcrumb { font-size: 14px; max-width: 150px; }
+            
+            .top-bar { padding: 10px; }
+            
+            .file-icon-large {
+                width: 40px;
+                height: 40px;
+                font-size: 20px;
+            }
+            
+            .item-name { font-size: 13px; }
+            .item-description { font-size: 11px; -webkit-line-clamp: 2; }
+        }
+
+        @media (max-width: 380px) {
+            .items-grid { grid-template-columns: 1fr; }
+        }
+
+        .toast {
+            position: fixed;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: #333;
+            color: white;
+            padding: 12px 24px;
+            border-radius: 24px;
+            display: none;
+            z-index: 4000;
+            font-size: 14px;
+            white-space: nowrap;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+        }
+        .toast.show { display: block; }
+        .toast.success { background: var(--success); }
+        .toast.error { background: var(--danger); }
+
+        .context-menu {
+            position: absolute;
+            background: white;
+            border-radius: 8px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+            display: none;
+            z-index: 2500;
+            min-width: 160px;
+            border: 1px solid var(--border-color);
+        }
+        .context-item {
+            padding: 12px 16px;
+            cursor: pointer;
+            font-size: 14px;
+            border-bottom: 1px solid var(--border-color);
+        }
+        .context-item:last-child { border-bottom: none; }
+        .context-item.delete { color: var(--danger); }
+        
+        /* Modal de Senha de Pasta */
+        .password-modal-content {
+            max-width: 400px;
+            text-align: center;
+            padding: 30px;
+        }
+        
+        .lock-icon-large {
+            font-size: 64px;
+            color: var(--restricted-color);
+            margin-bottom: 20px;
+        }
+        
+        .users-table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+        .users-table th {
+            background: #f8f9fa;
+            padding: 12px;
+            text-align: left;
+            font-size: 12px;
+            color: var(--text-secondary);
+            border-bottom: 1px solid var(--border-color);
+        }
+        .users-table td {
+            padding: 12px;
+            border-bottom: 1px solid var(--border-color);
+            font-size: 14px;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- LOGIN SEGURO -->
+    <div class="auth-container" id="loginScreen">
+        <div class="auth-box">
+            <div class="company-logo"><i class="fas fa-building"></i></div>
+            <div class="company-name">VISÃO REPRESENTAÇÕES</div>
+            <div class="auth-subtitle">Sistema de Gestão Documental</div>
+            
+            <form onsubmit="handleLogin(event)">
+                <div class="form-group">
+                    <label>Usuário</label>
+                    <input type="text" id="loginUser" placeholder="Digite seu usuário" required autocomplete="off">
+                </div>
+                <div class="form-group">
+                    <label>Senha</label>
+                    <input type="password" id="loginPass" placeholder="••••••••" required>
+                </div>
+                
+                <div class="error-message" id="loginError">
+                    <i class="fas fa-exclamation-circle"></i> Credenciais inválidas!
+                </div>
+
+                <button type="submit" class="btn btn-primary" style="margin-top: 10px;">
+                    <i class="fas fa-sign-in-alt"></i> Acessar Sistema
+                </button>
+            </form>
+
+            <div class="info-box">
+                <i class="fas fa-info-circle"></i> <strong>Ambiente Seguro</strong><br>
+                Acesso protegido por autenticação em duas etapas.
+            </div>
+            
+            <button onclick="resetSystem()" style="margin-top: 15px; background: none; border: none; color: var(--text-secondary); font-size: 11px; cursor: pointer;">
+                <i class="fas fa-redo"></i> Restaurar Sistema
+            </button>
+        </div>
+    </div>
+
+    <!-- SIMULAÇÃO DE E-MAIL (2FA) -->
+    <div class="email-sim-modal" id="emailSimModal">
+        <div class="email-window">
+            <div class="email-header">
+                <i class="fas fa-envelope"></i>
+                <div>
+                    <div style="font-weight: bold;">Nova Mensagem</div>
+                    <div style="font-size: 12px; opacity: 0.9;">sistema@visaorepresentacoes.com.br</div>
+                </div>
+                <button onclick="closeEmailSim()" style="margin-left: auto; background: none; border: none; color: white; font-size: 20px; cursor: pointer;">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            <div class="email-body">
+                <h3 style="margin-bottom: 10px;">Código de Verificação - VISÃO REPRESENTAÇÕES</h3>
+                <p>Olá <strong id="emailUserName">Usuário</strong>,</p>
+                <p>Detectamos uma tentativa de login no sistema. Para sua segurança, utilize o código abaixo:</p>
+                
+                <div class="email-code-box">
+                    <div style="font-size: 12px; color: var(--text-secondary); margin-bottom: 8px;">Código de 6 dígitos:</div>
+                    <div class="email-code" id="emailCodeDisplay">------</div>
+                    <div style="font-size: 12px; color: var(--danger); margin-top: 8px;">
+                        <i class="fas fa-clock"></i> Válido por 5 minutos
+                    </div>
+                </div>
+                
+                <p style="font-size: 13px; color: var(--text-secondary); margin-top: 20px;">
+                    Se você não tentou fazer login, ignore este e-mail.
+                </p>
+            </div>
+            <div style="padding: 16px; background: #f8f9fa; text-align: center;">
+                <button class="btn btn-primary" onclick="useCodeFromEmail()" style="width: auto; padding: 10px 24px;">
+                    <i class="fas fa-copy"></i> Usar este Código
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 2FA INPUT SCREEN -->
+    <div class="auth-container hidden" id="twoFactorScreen">
+        <div class="auth-box">
+            <div class="security-icon"><i class="fas fa-shield-alt"></i></div>
+            <h2>Verificação em Duas Etapas</h2>
+            <p style="color: var(--text-secondary); margin: 12px 0; font-size: 14px;">
+                Enviamos um código para:<br>
+                <strong id="targetEmail" style="color: var(--primary); word-break: break-all;"></strong>
+            </p>
+
+            <div style="background: #fff3cd; border: 1px solid var(--warning); padding: 12px; border-radius: 8px; margin: 16px 0; font-size: 13px;">
+                <i class="fas fa-info-circle"></i> <a href="#" onclick="openEmailSimulation()" style="color: var(--primary); font-weight: bold;">Clique aqui para simular o recebimento do e-mail</a>.
+            </div>
+            
+            <form onsubmit="verify2FA(event)">
+                <div class="form-group">
+                    <label>Código de 6 dígitos</label>
+                    <input type="text" id="codeInput" class="form-input" placeholder="000000" maxlength="6" style="text-align: center; letter-spacing: 8px; font-size: 24px; font-weight: bold;" required autocomplete="off">
+                </div>
+
+                <div class="timer" id="timerText" style="display: none; margin-top: 10px;">
+                    <i class="fas fa-clock"></i> Expira em: <span id="countdown">05:00</span>
+                </div>
+
+                <button type="submit" class="btn btn-primary" style="margin-top: 10px;">
+                    <i class="fas fa-check-circle"></i> Verificar Código
+                </button>
+                
+                <button type="button" class="btn btn-secondary" onclick="backToLogin()" style="margin-top: 8px;">
+                    <i class="fas fa-arrow-left"></i> Voltar ao Login
+                </button>
+            </form>
+            
+            <div class="error-message" id="codeError" style="margin-top: 10px;">
+                <i class="fas fa-exclamation-circle"></i> Código incorreto ou expirado!
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL DE SENHA PARA PASTA RESTRITA -->
+    <div class="modal" id="folderPasswordModal" onclick="if(event.target === this) closeModal('folderPasswordModal')">
+        <div class="modal-content password-modal-content">
+            <div class="modal-header" style="border: none; justify-content: center; padding-bottom: 0;">
+                <button class="modal-close" onclick="closeModal('folderPasswordModal')" style="position: absolute; right: 20px; top: 20px;">&times;</button>
+            </div>
+            <div class="modal-body" style="text-align: center; padding-top: 0;">
+                <div class="lock-icon-large"><i class="fas fa-lock"></i></div>
+                <h2 style="margin-bottom: 10px; color: var(--restricted-color);">Pasta Restrita</h2>
+                <p style="color: var(--text-secondary); margin-bottom: 20px; font-size: 14px;">
+                    Esta pasta contém informações confidenciais.<br>
+                    Digite a senha de desbloqueio para acessar.
+                </p>
+                
+                <div class="form-group" style="text-align: left; max-width: 300px; margin: 0 auto;">
+                    <label>Senha de Acesso</label>
+                    <input type="password" id="folderPasswordInput" class="form-input" placeholder="Digite a senha" style="text-align: center;">
+                </div>
+                
+                <div class="error-message" id="folderPasswordError" style="margin-top: 10px; display: none;">
+                    <i class="fas fa-exclamation-circle"></i> Você não possuí permissão para acessar essa pasta.
+                </div>
+            </div>
+            <div class="modal-footer" style="border: none; justify-content: center; flex-direction: row;">
+                <button class="btn btn-primary" onclick="checkFolderPassword()" style="width: 150px;">
+                    <i class="fas fa-unlock"></i> Desbloquear
+                </button>
+                <button class="btn btn-secondary" onclick="closeModal('folderPasswordModal')" style="width: 150px;">
+                    <i class="fas fa-times"></i> Cancelar
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- APLICAÇÃO -->
+    <div class="app-container" id="app">
+        <button class="mobile-menu-btn" onclick="toggleMobileMenu()">
+            <i class="fas fa-bars"></i>
+        </button>
+
+        <aside class="sidebar" id="sidebar">
+            <div class="sidebar-header">
+                <div class="brand" style="flex-wrap: wrap;">
+                    <i class="fas fa-folder-tree"></i>
+                    <div style="min-width: 0; flex: 1;">
+                        <div style="white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">VISÃO REPRESENTAÇÕES</div>
+                        <small>Gestão Documental</small>
+                    </div>
+                </div>
+            </div>
+
+            <div class="user-info">
+                <div class="user-avatar" id="userAvatar">PA</div>
+                <div class="user-details">
+                    <h3 id="userName">Paulo</h3>
+                    <span id="userEmail">paulo@visaorepresentacoes.com.br</span>
+                    <span class="admin-badge" id="adminBadge" style="display: none;">ADMIN</span>
+                </div>
+            </div>
+
+            <div class="sidebar-actions">
+                <button class="btn-sidebar" onclick="openCreateFolderModal()">
+                    <i class="fas fa-folder-plus"></i> <span>Nova Pasta</span>
+                </button>
+                <button class="btn-sidebar" onclick="document.getElementById('fileInput').click()">
+                    <i class="fas fa-cloud-upload-alt"></i> <span>Upload</span>
+                </button>
+                <input type="file" id="fileInput" style="display: none;" onchange="handleFileUpload(event)">
+            </div>
+
+            <!-- Botão de usuários apenas para admin - CORRIGIDO -->
+            <div class="sidebar-actions" id="adminOnlyActions" style="display: none;">
+                <button class="btn-sidebar" onclick="openUserManager()" style="border-color: var(--success); color: var(--success); flex: 100%;">
+                    <i class="fas fa-users-cog"></i> <span>Gerenciar Usuários</span>
+                </button>
+            </div>
+
+            <div class="tree-container" id="treeContainer"></div>
+
+            <div class="storage-info">
+                <div style="font-size: 12px; margin-bottom: 4px;">
+                    <span>Armazenamento</span>
+                    <span style="float: right; font-weight: 600; color: var(--success);">ILIMITADO</span>
+                </div>
+                <div style="height: 4px; background: #e9ecef; border-radius: 2px;">
+                    <div style="height: 100%; width: 5%; background: var(--success); border-radius: 2px;"></div>
+                </div>
+                <div style="font-size: 11px; color: var(--text-secondary); margin-top: 4px;">2.4 GB utilizados</div>
+            </div>
+        </aside>
+
+        <main class="main-content">
+            <div class="top-bar">
+                <div class="breadcrumb" id="breadcrumb">
+                    <span>Minha Unidade</span>
+                </div>
+                <div class="top-actions">
+                    <div class="search-box">
+                        <i class="fas fa-search"></i>
+                        <input type="text" placeholder="Buscar..." id="searchInput" onkeyup="filterItems()">
+                    </div>
+                    <button class="btn-new" onclick="openCreateSubfolderModal()" id="btnNewSubfolder" style="display: none;">
+                        <i class="fas fa-folder-plus"></i> <span>Subpasta</span>
+                    </button>
+                    <button class="btn-new" onclick="document.getElementById('fileInput').click()">
+                        <i class="fas fa-upload"></i> <span>Enviar</span>
+                    </button>
+                    <button class="btn-icon-small" onclick="handleLogout()" style="width: 36px; height: 36px; border: 1px solid var(--border-color); background: white; border-radius: 50%; cursor: pointer;">
+                        <i class="fas fa-sign-out-alt"></i>
+                    </button>
+                </div>
+            </div>
+
+            <div class="content-area" id="contentArea">
+                <div class="access-denied" id="accessDenied" style="display: none; flex-direction: column; align-items: center; justify-content: center; height: 100%; text-align: center; padding: 20px;">
+                    <i class="fas fa-lock" style="font-size: 48px; color: var(--restricted-color); margin-bottom: 16px;"></i>
+                    <h2>Acesso Negado</h2>
+                    <p>Você não possuí permissão para acessar essa pasta.</p>
+                    <button class="btn btn-primary" onclick="navigateToRoot()" style="width: auto; margin-top: 16px;">
+                        <i class="fas fa-home"></i> Voltar ao Início
+                    </button>
+                </div>
+                <div id="filesContainer"></div>
+            </div>
+        </main>
+    </div>
+
+    <!-- MODAL DE UPLOAD COM DESCRIÇÃO -->
+    <div class="modal" id="uploadModal" onclick="if(event.target === this) closeModal('uploadModal')">
+        <div class="modal-content">
+            <div class="modal-header">
+                <span class="modal-title"><i class="fas fa-cloud-upload-alt" style="color: var(--primary);"></i> Enviar Arquivo</span>
+                <button class="modal-close" onclick="closeModal('uploadModal')">&times;</button>
+            </div>
+            <div class="modal-body">
+                <div class="form-group" style="margin-bottom: 16px;">
+                    <label style="display: block; margin-bottom: 8px; font-weight: 600;">Arquivo Selecionado</label>
+                    <div id="selectedFileName" style="padding: 12px; background: #f8f9fa; border-radius: 8px; border: 1px solid var(--border-color); color: var(--text-secondary);">
+                        <i class="fas fa-file"></i> Nenhum arquivo selecionado
+                    </div>
+                </div>
+                
+                <div class="form-group" style="margin-bottom: 16px;">
+                    <label style="display: block; margin-bottom: 8px; font-weight: 600;">Descrição do Conteúdo <small style="color: var(--text-secondary); font-weight: normal;">(Obrigatório)</small></label>
+                    <textarea id="fileDescription" class="form-input" placeholder="Descreva brevemente as informações contidas neste arquivo..." style="min-height: 80px;"></textarea>
+                    <small style="color: var(--text-secondary); font-size: 11px; margin-top: 4px; display: block;">
+                        <i class="fas fa-info-circle"></i> Esta descrição ajudará outros usuários a identificarem o conteúdo.
+                    </small>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-primary" onclick="confirmFileUpload()" style="flex: 1;">
+                    <i class="fas fa-upload"></i> Enviar Arquivo
+                </button>
+                <button class="btn btn-secondary" onclick="closeModal('uploadModal')" style="flex: 1;">
+                    Cancelar
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL DE EDIÇÃO DE DESCRIÇÃO -->
+    <div class="modal" id="editDescriptionModal" onclick="if(event.target === this) closeModal('editDescriptionModal')">
+        <div class="modal-content">
+            <div class="modal-header">
+                <span class="modal-title"><i class="fas fa-edit" style="color: var(--primary);"></i> Editar Descrição</span>
+                <button class="modal-close" onclick="closeModal('editDescriptionModal')">&times;</button>
+            </div>
+            <div class="modal-body">
+                <div class="form-group" style="margin-bottom: 16px;">
+                    <label style="display: block; margin-bottom: 8px; font-weight: 600;">Arquivo</label>
+                    <div id="editFileName" style="padding: 10px; background: #f8f9fa; border-radius: 6px; font-weight: 500;"></div>
+                </div>
+                
+                <div class="form-group">
+                    <label style="display: block; margin-bottom: 8px; font-weight: 600;">Descrição</label>
+                    <textarea id="editFileDescription" class="form-input" placeholder="Descreva o conteúdo do arquivo..." style="min-height: 100px;"></textarea>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-primary" onclick="saveFileDescription()" style="flex: 1;">
+                    <i class="fas fa-save"></i> Salvar
+                </button>
+                <button class="btn btn-secondary" onclick="closeModal('editDescriptionModal')" style="flex: 1;">
+                    Cancelar
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL GERENCIAR USUÁRIOS (SOMENTE ADMIN) -->
+    <div class="modal" id="userManagerModal" onclick="if(event.target === this) closeModal('userManagerModal')">
+        <div class="modal-content" style="max-width: 800px;">
+            <div class="modal-header">
+                <span class="modal-title"><i class="fas fa-users-cog" style="color: var(--primary);"></i> Gerenciamento de Usuários</span>
+                <button class="modal-close" onclick="closeModal('userManagerModal')">&times;</button>
+            </div>
+            <div class="modal-body" style="padding: 0;">
+                <div style="padding: 16px; background: #f8f9fa; border-bottom: 1px solid var(--border-color);">
+                    <button class="btn btn-primary" onclick="openCreateUserModal()" style="width: auto;">
+                        <i class="fas fa-user-plus"></i> Cadastrar Novo Usuário
+                    </button>
+                    <span style="margin-left: 10px; font-size: 13px; color: var(--text-secondary);">
+                        <i class="fas fa-shield-alt"></i> Somente administradores
+                    </span>
+                </div>
+                <div style="overflow-x: auto; max-height: 400px; overflow-y: auto;">
+                    <table class="users-table">
+                        <thead>
+                            <tr>
+                                <th>Usuário</th>
+                                <th>Email</th>
+                                <th>Tipo</th>
+                                <th style="text-align: center;">Ações</th>
+                            </tr>
+                        </thead>
+                        <tbody id="usersTableBody"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL CRIAR USUÁRIO -->
+    <div class="modal" id="createUserModal" onclick="if(event.target === this) closeModal('createUserModal')">
+        <div class="modal-content">
+            <div class="modal-header">
+                <span class="modal-title"><i class="fas fa-user-plus" style="color: var(--success);"></i> Cadastrar Novo Usuário</span>
+                <button class="modal-close" onclick="closeModal('createUserModal')">&times;</button>
+            </div>
+            <div class="modal-body">
+                <div class="form-group" style="margin-bottom: 16px;">
+                    <label style="display: block; margin-bottom: 6px; font-weight: 600; font-size: 13px;">Nome Completo *</label>
+                    <input type="text" id="newUserName" class="form-input" placeholder="Ex: João Silva">
+                </div>
+                <div class="form-group" style="margin-bottom: 16px;">
+                    <label style="display: block; margin-bottom: 6px; font-weight: 600; font-size: 13px;">E-mail Corporativo *</label>
+                    <input type="email" id="newUserEmail" class="form-input" placeholder="joao@visaorepresentacoes.com.br">
+                </div>
+                <div class="form-group" style="margin-bottom: 16px;">
+                    <label style="display: block; margin-bottom: 6px; font-weight: 600; font-size: 13px;">Usuário (login) *</label>
+                    <input type="text" id="newUserUsername" class="form-input" placeholder="joao.silva">
+                </div>
+                <div class="form-group" style="margin-bottom: 16px;">
+                    <label style="display: block; margin-bottom: 6px; font-weight: 600; font-size: 13px;">Senha Provisória *</label>
+                    <input type="text" id="newUserPassword" class="form-input" placeholder="Mínimo 6 caracteres">
+                </div>
+                <div class="form-group">
+                    <label style="display: block; margin-bottom: 6px; font-weight: 600; font-size: 13px;">Nível de Acesso *</label>
+                    <select id="newUserRole" class="form-input">
+                        <option value="user">Usuário Padrão</option>
+                        <option value="admin">Administrador</option>
+                    </select>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-primary" onclick="createUser()" style="flex: 1;">Cadastrar</button>
+                <button class="btn btn-secondary" onclick="closeModal('createUserModal')" style="flex: 1;">Cancelar</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL CRIAR PASTA -->
+    <div class="modal" id="createFolderModal" onclick="if(event.target === this) closeModal('createFolderModal')">
+        <div class="modal-content">
+            <div class="modal-header">
+                <span class="modal-title"><i class="fas fa-folder-plus" style="color: var(--folder-color);"></i> Nova Pasta</span>
+                <button class="modal-close" onclick="closeModal('createFolderModal')">&times;</button>
+            </div>
+            <div class="modal-body">
+                <div class="form-group" style="margin-bottom: 16px;">
+                    <label style="display: block; margin-bottom: 6px; font-weight: 600; font-size: 13px;">Nome da Pasta *</label>
+                    <input type="text" id="newFolderName" class="form-input" placeholder="Ex: Contratos 2024">
+                </div>
+                <div style="display: flex; align-items: center; gap: 8px; padding: 12px; background: #fff3cd; border-radius: 8px; border: 1px solid var(--warning);">
+                    <input type="checkbox" id="newFolderRestricted" style="width: 18px; height: 18px; flex-shrink: 0;">
+                    <label for="newFolderRestricted" style="font-size: 14px; margin: 0; cursor: pointer;">
+                        <i class="fas fa-lock" style="color: var(--restricted-color);"></i> <strong>Pasta Restrita</strong><br>
+                        <small style="color: var(--text-secondary);">Requer senha (visao123) para acessar</small>
+                    </label>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-primary" onclick="createFolder()" style="flex: 1;">Criar Pasta</button>
+                <button class="btn btn-secondary" onclick="closeModal('createFolderModal')" style="flex: 1;">Cancelar</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL CRIAR SUBPASTA -->
+    <div class="modal" id="createSubfolderModal" onclick="if(event.target === this) closeModal('createSubfolderModal')">
+        <div class="modal-content">
+            <div class="modal-header">
+                <span class="modal-title"><i class="fas fa-folder-plus" style="color: var(--folder-color);"></i> Nova Subpasta</span>
+                <button class="modal-close" onclick="closeModal('createSubfolderModal')">&times;</button>
+            </div>
+            <div class="modal-body">
+                <div style="background: #e3f2fd; padding: 10px; border-radius: 6px; margin-bottom: 16px; font-size: 13px;">
+                    <i class="fas fa-info-circle"></i> Criando dentro de: <strong id="parentFolderName"></strong>
+                </div>
+                <div class="form-group">
+                    <label style="display: block; margin-bottom: 6px; font-weight: 600; font-size: 13px;">Nome da Subpasta *</label>
+                    <input type="text" id="subfolderName" class="form-input" placeholder="Ex: Janeiro 2024">
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-primary" onclick="createSubfolder()" style="flex: 1;">Criar</button>
+                <button class="btn btn-secondary" onclick="closeModal('createSubfolderModal')" style="flex: 1;">Cancelar</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL RENOMEAR -->
+    <div class="modal" id="renameModal" onclick="if(event.target === this) closeModal('renameModal')">
+        <div class="modal-content">
+            <div class="modal-header">
+                <span class="modal-title"><i class="fas fa-edit"></i> Renomear</span>
+                <button class="modal-close" onclick="closeModal('renameModal')">&times;</button>
+            </div>
+            <div class="modal-body">
+                <div class="form-group">
+                    <label style="display: block; margin-bottom: 6px; font-weight: 600; font-size: 13px;">Novo Nome *</label>
+                    <input type="text" id="renameInput" class="form-input">
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-primary" onclick="confirmRename()" style="flex: 1;">Salvar</button>
+                <button class="btn btn-secondary" onclick="closeModal('renameModal')" style="flex: 1;">Cancelar</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="context-menu" id="contextMenu"></div>
+    <div class="toast" id="toast">Mensagem</div>
+
+    <script>
+        // VARIÁVEIS GLOBAIS
+        let systemUsers = [];
+        let folderStructure = [];
+        let files = [];
+        let currentUser = null;
+        let tempUser = null;
+        let twoFactorCode = null;
+        let codeTimer = null;
+        let currentFolderId = 'root';
+        let contextMenuTarget = null;
+        let renameTarget = null;
+        let pendingCode = null;
+        let pendingFolderUnlock = null;
+        let tempFileData = null;
+
+        // INICIALIZAÇÃO
+        document.addEventListener('DOMContentLoaded', () => {
+            initData();
+        });
+
+        function initData() {
+            const savedUsers = localStorage.getItem('visao_users');
+            
+            if (!savedUsers) {
+                systemUsers = [{
+                    id: 1,
+                    username: 'paulo',
+                    password: 'admin123',
+                    name: 'Paulo Administrador',
+                    email: 'paulo@visaorepresentacoes.com.br',
+                    role: 'admin',
+                    initials: 'PA',
+                    isActive: true
+                }];
+                localStorage.setItem('visao_users', JSON.stringify(systemUsers));
+            } else {
+                systemUsers = JSON.parse(savedUsers);
+                // Garantir integridade dos dados de role
+                systemUsers.forEach(user => {
+                    if (!user.role) user.role = 'user';
+                });
+                if (!systemUsers.find(u => u.username === 'paulo')) {
+                    systemUsers.push({
+                        id: 1,
+                        username: 'paulo',
+                        password: 'admin123',
+                        name: 'Paulo Administrador',
+                        email: 'paulo@visaorepresentacoes.com.br',
+                        role: 'admin',
+                        initials: 'PA',
+                        isActive: true
+                    });
+                    localStorage.setItem('visao_users', JSON.stringify(systemUsers));
+                }
+            }
+
+            const savedFolders = localStorage.getItem('visao_folders');
+            if (!savedFolders) {
+                folderStructure = [{
+                    id: 'root',
+                    name: 'Minha Unidade',
+                    type: 'root',
+                    parentId: null,
+                    restricted: false,
+                    children: []
+                }];
+                localStorage.setItem('visao_folders', JSON.stringify(folderStructure));
+            } else {
+                folderStructure = JSON.parse(savedFolders);
+            }
+
+            const savedFiles = localStorage.getItem('visao_files');
+            if (!savedFiles) {
+                files = [];
+                localStorage.setItem('visao_files', JSON.stringify(files));
+            } else {
+                files = JSON.parse(savedFiles);
+            }
+        }
+
+        function resetSystem() {
+            if (confirm('Restaurar sistema? Todos os dados serão perdidos.')) {
+                localStorage.removeItem('visao_users');
+                localStorage.removeItem('visao_folders');
+                localStorage.removeItem('visao_files');
+                location.reload();
+            }
+        }
+
+        // LOGIN E 2FA (mantido igual)
+        function handleLogin(e) {
+            e.preventDefault();
+            const username = document.getElementById('loginUser').value.trim().toLowerCase();
+            const password = document.getElementById('loginPass').value;
+            
+            const user = systemUsers.find(u => u.username === username && u.password === password && u.isActive);
+            
+            if (user) {
+                document.getElementById('loginError').classList.remove('show');
+                twoFactorCode = Math.floor(100000 + Math.random() * 900000).toString();
+                pendingCode = twoFactorCode;
+                tempUser = user;
+                
+                document.getElementById('targetEmail').textContent = maskEmail(user.email);
+                document.getElementById('codeInput').value = '';
+                document.getElementById('codeError').classList.remove('show');
+                document.getElementById('timerText').style.display = 'none';
+                
+                document.getElementById('loginScreen').classList.add('hidden');
+                document.getElementById('twoFactorScreen').classList.remove('hidden');
+                
+            } else {
+                document.getElementById('loginError').classList.add('show');
+            }
+        }
+
+        function maskEmail(email) {
+            const [user, domain] = email.split('@');
+            const maskedUser = user.substring(0, 2) + '***' + user.substring(user.length - 1);
+            return maskedUser + '@' + domain;
+        }
+
+        function openEmailSimulation() {
+            if (!tempUser || !pendingCode) return;
+            document.getElementById('emailUserName').textContent = tempUser.name;
+            document.getElementById('emailCodeDisplay').textContent = pendingCode;
+            document.getElementById('emailSimModal').classList.add('active');
+            
+            if (!codeTimer) {
+                document.getElementById('timerText').style.display = 'block';
+                startTimer();
+            }
+        }
+
+        function closeEmailSim() {
+            document.getElementById('emailSimModal').classList.remove('active');
+        }
+
+        function useCodeFromEmail() {
+            document.getElementById('codeInput').value = pendingCode;
+            closeEmailSim();
+        }
+
+        function startTimer() {
+            let time = 300;
+            const countdown = document.getElementById('countdown');
+            
+            if (codeTimer) clearInterval(codeTimer);
+            
+            codeTimer = setInterval(() => {
+                const minutes = Math.floor(time / 60);
+                const seconds = time % 60;
+                countdown.textContent = `${minutes.toString().padStart(2,'0')}:${seconds.toString().padStart(2,'0')}`;
+                
+                if (time <= 0) {
+                    clearInterval(codeTimer);
+                    twoFactorCode = null;
+                    pendingCode = null;
+                    document.getElementById('codeError').textContent = 'Código expirado! Faça login novamente.';
+                    document.getElementById('codeError').classList.add('show');
+                }
+                time--;
+            }, 1000);
+        }
+
+        function verify2FA(e) {
+            e.preventDefault();
+            const inputCode = document.getElementById('codeInput').value;
+            
+            if (!twoFactorCode) {
+                document.getElementById('codeError').textContent = 'Código expirado!';
+                document.getElementById('codeError').classList.add('show');
+                return;
+            }
+            
+            if (inputCode === twoFactorCode) {
+                clearInterval(codeTimer);
+                currentUser = tempUser;
+                twoFactorCode = null;
+                pendingCode = null;
+                codeTimer = null;
+                
+                document.getElementById('twoFactorScreen').classList.add('hidden');
+                document.getElementById('emailSimModal').classList.remove('active');
+                document.getElementById('app').classList.add('active');
+                
+                // CORREÇÃO AQUI: Verificação estrita de admin
+                const isAdmin = currentUser.role === 'admin';
+                
+                document.getElementById('userName').textContent = currentUser.name;
+                document.getElementById('userEmail').textContent = currentUser.email;
+                document.getElementById('userAvatar').textContent = currentUser.initials;
+                
+                // Mostrar/esconder elementos de admin corretamente
+                if (isAdmin) {
+                    document.getElementById('adminBadge').style.display = 'inline-block';
+                    document.getElementById('adminOnlyActions').style.display = 'flex';
+                } else {
+                    document.getElementById('adminBadge').style.display = 'none';
+                    document.getElementById('adminOnlyActions').style.display = 'none';
+                }
+                
+                renderTree();
+                openFolder('root');
+                showToast(`Bem-vindo, ${currentUser.name}!`);
+            } else {
+                document.getElementById('codeError').textContent = 'Código incorreto!';
+                document.getElementById('codeError').classList.add('show');
+            }
+        }
+
+        function backToLogin() {
+            clearInterval(codeTimer);
+            codeTimer = null;
+            twoFactorCode = null;
+            pendingCode = null;
+            tempUser = null;
+            document.getElementById('twoFactorScreen').classList.add('hidden');
+            document.getElementById('emailSimModal').classList.remove('active');
+            document.getElementById('loginScreen').classList.remove('hidden');
+            document.getElementById('loginUser').value = '';
+            document.getElementById('loginPass').value = '';
+        }
+
+        function handleLogout() {
+            currentUser = null;
+            document.getElementById('app').classList.remove('active');
+            document.getElementById('loginScreen').classList.remove('hidden');
+            showToast('Logout realizado com segurança!');
+        }
+
+        function toggleMobileMenu() {
+            document.getElementById('sidebar').classList.toggle('open');
+        }
+
+        // SENHA DE PASTAS RESTRITAS
+        function requestFolderPassword(folderId) {
+            pendingFolderUnlock = folderId;
+            document.getElementById('folderPasswordInput').value = '';
+            document.getElementById('folderPasswordError').style.display = 'none';
+            document.getElementById('folderPasswordModal').classList.add('active');
+        }
+
+        function checkFolderPassword() {
+            const input = document.getElementById('folderPasswordInput').value;
+            
+            if (input === 'visao123') {
+                closeModal('folderPasswordModal');
+                if (!window.unlockedFolders) window.unlockedFolders = [];
+                window.unlockedFolders.push(pendingFolderUnlock);
+                openFolder(pendingFolderUnlock);
+                showToast('Pasta desbloqueada com sucesso!');
+            } else {
+                document.getElementById('folderPasswordError').style.display = 'block';
+                setTimeout(() => {
+                    closeModal('folderPasswordModal');
+                    showAccessDenied();
+                }, 2000);
+            }
+        }
+
+        function showAccessDenied() {
+            document.getElementById('filesContainer').innerHTML = '';
+            document.getElementById('accessDenied').style.display = 'flex';
+            document.getElementById('breadcrumb').innerHTML = '<span style="color: var(--restricted-color);"><i class="fas fa-lock"></i> Acesso Negado</span>';
+        }
+
+        function navigateToRoot() {
+            document.getElementById('accessDenied').style.display = 'none';
+            openFolder('root');
+        }
+
+        // GERENCIAMENTO DE USUÁRIOS - CORRIGIDO
+        function openUserManager() {
+            // Verificação dupla de segurança
+            if (!currentUser || currentUser.role !== 'admin') {
+                showToast('Acesso restrito a administradores!', 'error');
+                return;
+            }
+            renderUsersTable();
+            document.getElementById('userManagerModal').classList.add('active');
+        }
+
+        function renderUsersTable() {
+            const tbody = document.getElementById('usersTableBody');
+            tbody.innerHTML = '';
+            
+            systemUsers.forEach(user => {
+                // CORREÇÃO: Garantir que o role seja comparado corretamente
+                const isUserAdmin = user.role === 'admin';
+                const tr = document.createElement('tr');
+                tr.innerHTML = `
+                    <td style="padding: 12px;">
+                        <div style="display: flex; align-items: center; gap: 10px;">
+                            <div style="width: 32px; height: 32px; background: ${isUserAdmin ? 'var(--primary)' : 'var(--success)'}; color: white; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: 600; font-size: 12px;">
+                                ${user.initials}
+                            </div>
+                            <div>
+                                <div style="font-weight: 600; font-size: 14px;">${user.name}</div>
+                                <div style="font-size: 11px; color: var(--text-secondary);">@${user.username}</div>
+                            </div>
+                        </div>
+                    </td>
+                    <td style="padding: 12px; font-size: 13px; color: var(--text-secondary);">${user.email}</td>
+                    <td style="padding: 12px;">
+                        <span style="display: inline-block; padding: 4px 10px; background: ${isUserAdmin ? '#e3f2fd' : '#e8f5e9'}; color: ${isUserAdmin ? 'var(--primary)' : 'var(--success)'}; border-radius: 12px; font-size: 11px; font-weight: 600; text-transform: uppercase;">
+                            ${isUserAdmin ? 'Administrador' : 'Usuário'}
+                        </span>
+                    </td>
+                    <td style="padding: 12px; text-align: center;">
+                        <button onclick="deleteUser(${user.id})" ${user.username === 'paulo' ? 'disabled' : ''} style="background: none; border: none; color: ${user.username === 'paulo' ? '#ccc' : 'var(--danger)'}; cursor: ${user.username === 'paulo' ? 'not-allowed' : 'pointer'}; font-size: 16px;">
+                            <i class="fas fa-trash"></i>
+                        </button>
+                    </td>
+                `;
+                tbody.appendChild(tr);
+            });
+        }
+
+        function openCreateUserModal() {
+            // Verificação de segurança
+            if (!currentUser || currentUser.role !== 'admin') {
+                showToast('Apenas administradores podem cadastrar usuários!', 'error');
+                return;
+            }
+            document.getElementById('newUserName').value = '';
+            document.getElementById('newUserEmail').value = '';
+            document.getElementById('newUserUsername').value = '';
+            document.getElementById('newUserPassword').value = '';
+            document.getElementById('newUserRole').value = 'user';
+            closeModal('userManagerModal');
+            setTimeout(() => {
+                document.getElementById('createUserModal').classList.add('active');
+            }, 100);
+        }
+
+        function createUser() {
+            // Verificação de segurança reforçada
+            if (!currentUser || currentUser.role !== 'admin') {
+                showToast('Acesso negado!', 'error');
+                return;
+            }
+            
+            const name = document.getElementById('newUserName').value.trim();
+            const email = document.getElementById('newUserEmail').value.trim();
+            const username = document.getElementById('newUserUsername').value.trim().toLowerCase();
+            const password = document.getElementById('newUserPassword').value;
+            const role = document.getElementById('newUserRole').value;
+            
+            if (!name || !email || !username || !password) {
+                showToast('Preencha todos os campos obrigatórios!', 'error');
+                return;
+            }
+            
+            if (password.length < 6) {
+                showToast('A senha deve ter no mínimo 6 caracteres!', 'error');
+                return;
+            }
+            
+            if (systemUsers.find(u => u.username === username)) {
+                showToast('Nome de usuário já existe!', 'error');
+                return;
+            }
+            
+            if (systemUsers.find(u => u.email === email)) {
+                showToast('E-mail já cadastrado!', 'error');
+                return;
+            }
+            
+            const initials = name.split(' ').map(n => n[0]).join('').substring(0, 2).toUpperCase();
+            
+            // CORREÇÃO: Garantir que o role seja salvo corretamente
+            const newUser = {
+                id: Date.now(),
+                username: username,
+                password: password,
+                name: name,
+                email: email,
+                role: role, // Garantir que está sendo passado corretamente
+                initials: initials,
+                isActive: true
+            };
+            
+            systemUsers.push(newUser);
+            localStorage.setItem('visao_users', JSON.stringify(systemUsers));
+            closeModal('createUserModal');
+            setTimeout(() => {
+                openUserManager();
+                showToast(`Usuário ${name} cadastrado como ${role === 'admin' ? 'Administrador' : 'Usuário Padrão'}!`);
+            }, 300);
+        }
+
+        function deleteUser(id) {
+            if (!currentUser || currentUser.role !== 'admin') {
+                showToast('Acesso negado!', 'error');
+                return;
+            }
+            
+            const user = systemUsers.find(u => u.id === id);
+            if (!user || user.username === 'paulo') {
+                showToast('Não é possível excluir o administrador principal!', 'error');
+                return;
+            }
+            
+            if (confirm(`Tem certeza que deseja excluir o usuário ${user.name}?`)) {
+                systemUsers = systemUsers.filter(u => u.id !== id);
+                localStorage.setItem('visao_users', JSON.stringify(systemUsers));
+                renderUsersTable();
+                showToast('Usuário removido do sistema!');
+            }
+        }
+
+        // FUNÇÕES DE ARQUIVOS E PASTAS
+        function renderTree() {
+            const container = document.getElementById('treeContainer');
+            container.innerHTML = renderTreeNode(folderStructure[0], 0);
+        }
+
+        function renderTreeNode(node, level) {
+            const isActive = node.id === currentFolderId;
+            const hasChildren = node.children && node.children.length > 0;
+            const isExpanded = isActive || hasChildrenExpanded(node);
+            const isRestricted = node.restricted;
+            const isAdmin = currentUser && currentUser.role === 'admin';
+            const canAccess = !isRestricted || isAdmin || (window.unlockedFolders && window.unlockedFolders.includes(node.id));
+            
+            let html = `<div class="tree-item ${isRestricted ? 'restricted' : ''}">`;
+            html += `
+                <div class="tree-header ${isActive ? 'active' : ''}" 
+                     onclick="handleFolderClick('${node.id}', ${isRestricted})"
+                     style="padding-left: ${12 + (level * 12)}px;">
+                    ${hasChildren ? `<i class="fas fa-chevron-right tree-arrow ${isExpanded ? 'expanded' : ''}" onclick="event.stopPropagation(); toggleTree('${node.id}')"></i>` : '<span style="width: 16px;"></span>'}
+                    <span class="tree-icon"><i class="fas ${isRestricted ? 'fa-lock' : 'fa-folder'}"></i></span>
+                    <span style="flex: 1; overflow: hidden; text-overflow: ellipsis;">${node.name}</span>
+                    ${isRestricted ? '<i class="fas fa-lock lock-icon"></i>' : ''}
+                </div>
+            `;
+            if (hasChildren) {
+                html += `<div class="tree-children ${isExpanded ? 'expanded' : ''}" id="tree-children-${node.id}">`;
+                node.children.forEach(child => {
+                    html += renderTreeNode(child, level + 1);
+                });
+                html += `</div>`;
+            }
+            html += `</div>`;
+            return html;
+        }
+
+        function hasChildrenExpanded(node) {
+            if (!node.children) return false;
+            return node.children.some(child => child.id === currentFolderId || hasChildrenExpanded(child));
+        }
+
+        function toggleTree(nodeId) {
+            const el = document.getElementById(`tree-children-${nodeId}`);
+            const arrow = document.querySelector(`[onclick="event.stopPropagation(); toggleTree('${nodeId}')"]`);
+            el.classList.toggle('expanded');
+            arrow?.classList.toggle('expanded');
+        }
+
+        function handleFolderClick(folderId, isRestricted) {
+            const isAdmin = currentUser && currentUser.role === 'admin';
+            
+            if (isRestricted && !isAdmin) {
+                if (window.unlockedFolders && window.unlockedFolders.includes(folderId)) {
+                    openFolder(folderId);
+                } else {
+                    requestFolderPassword(folderId);
+                }
+            } else {
+                openFolder(folderId);
+            }
+        }
+
+        function openFolder(folderId) {
+            const folder = findFolder(folderStructure, folderId);
+            if (!folder) return;
+            
+            currentFolderId = folderId;
+            document.getElementById('accessDenied').style.display = 'none';
+            document.getElementById('sidebar').classList.remove('open');
+            
+            renderTree();
+            updateBreadcrumb(folder);
+            renderFiles(folder);
+            
+            const isAdmin = currentUser && currentUser.role === 'admin';
+            document.getElementById('btnNewSubfolder').style.display = (folderId !== 'root' && isAdmin) ? 'flex' : 'none';
+        }
+
+        function findFolder(nodes, id) {
+            for (let node of nodes) {
+                if (node.id === id) return node;
+                if (node.children) {
+                    const found = findFolder(node.children, id);
+                    if (found) return found;
+                }
+            }
+            return null;
+        }
+
+        function updateBreadcrumb(folder) {
+            const path = getFolderPath(folder);
+            let html = '';
+            path.forEach((item, index) => {
+                if (index > 0) html += '<i class="fas fa-chevron-right" style="font-size: 10px; color: var(--text-secondary);"></i>';
+                if (index === path.length - 1) {
+                    html += `<span style="overflow: hidden; text-overflow: ellipsis;">${item.name}</span>`;
+                } else {
+                    html += `<a onclick="handleFolderClick('${item.id}', ${item.restricted})" style="cursor: pointer; color: var(--primary); flex-shrink: 0;">${item.name}</a>`;
+                }
+            });
+            document.getElementById('breadcrumb').innerHTML = html;
+        }
+
+        function getFolderPath(folder) {
+            const path = [folder];
+            let current = folder;
+            while (current.parentId) {
+                const parent = findFolder(folderStructure, current.parentId);
+                if (parent) {
+                    path.unshift(parent);
+                    current = parent;
+                } else break;
+            }
+            return path;
+        }
+
+        function renderFiles(folder) {
+            const container = document.getElementById('filesContainer');
+            const isAdmin = currentUser && currentUser.role === 'admin';
+            const subfolders = folder.children || [];
+            const folderFiles = files.filter(f => f.folderId === folder.id);
+            
+            let html = '';
+            
+            if (subfolders.length > 0) {
+                html += `<div class="section-title"><i class="fas fa-folder"></i> Pastas (${subfolders.length})</div>
+                <div class="items-grid">`;
+                subfolders.forEach(sub => {
+                    const isLocked = sub.restricted && !isAdmin && !(window.unlockedFolders && window.unlockedFolders.includes(sub.id));
+                    html += `
+                        <div class="item-card folder-card" onclick="handleFolderClick('${sub.id}', ${sub.restricted})">
+                            ${sub.restricted ? '<div class="restricted-badge"><i class="fas fa-lock"></i> RESTRITO</div>' : ''}
+                            <div class="item-actions" onclick="event.stopPropagation()">
+                                ${isAdmin ? `<button class="action-btn" onclick="startRename('${sub.id}', 'folder')" style="margin-right: 4px;"><i class="fas fa-edit"></i></button>` : ''}
+                                ${isAdmin ? `<button class="action-btn" onclick="deleteFolder('${sub.id}')" style="color: var(--danger);"><i class="fas fa-trash"></i></button>` : ''}
+                            </div>
+                            <div class="folder-icon-large"><i class="fas ${isLocked ? 'fa-lock' : 'fa-folder-open'}"></i></div>
+                            <div class="item-name">${sub.name}</div>
+                            <div class="item-meta">${sub.restricted ? 'Senha necessária' : 'Pasta'}</div>
+                        </div>
+                    `;
+                });
+                html += '</div>';
+            }
+            
+            if (folderFiles.length > 0) {
+                html += `<div class="section-title" style="margin-top: 24px;"><i class="fas fa-file"></i> Arquivos (${folderFiles.length})</div>
+                <div class="items-grid">`;
+                folderFiles.forEach(file => {
+                    // CORREÇÃO: Cards azuis conforme solicitado
+                    html += `
+                        <div class="item-card" title="${file.description || 'Clique para baixar'}">
+                            <div class="item-actions" onclick="event.stopPropagation()">
+                                ${isAdmin ? `<button class="action-btn" onclick="openEditDescription(${file.id})" style="margin-right: 4px;" title="Editar Descrição"><i class="fas fa-comment-alt"></i></button>` : ''}
+                                <button class="action-btn" onclick="downloadFile(${file.id})" title="Download"><i class="fas fa-download"></i></button>
+                                ${isAdmin ? `<button class="action-btn" onclick="deleteFile(${file.id})" style="color: var(--danger); margin-left: 4px;" title="Excluir"><i class="fas fa-trash"></i></button>` : ''}
+                            </div>
+                            <div class="file-icon-large"><i class="${getFileIcon(file.type)}"></i></div>
+                            <div class="item-name">${file.name}</div>
+                            <div class="item-meta">${file.size} • ${file.date}</div>
+                            ${file.description ? `<div class="item-description">${file.description}</div>` : '<div class="item-description" style="color: rgba(255,255,255,0.6); font-style: italic; border-left-color: rgba(255,255,255,0.3);">Sem descrição</div>'}
+                        </div>
+                    `;
+                });
+                html += '</div>';
+            }
+            
+            if (subfolders.length === 0 && folderFiles.length === 0) {
+                html += `
+                    <div class="empty-state" style="text-align: center; padding: 60px 20px; color: var(--text-secondary);">
+                        <i class="fas fa-folder-open" style="font-size: 48px; color: var(--border-color); margin-bottom: 16px;"></i>
+                        <h3 style="margin-bottom: 8px;">Pasta Vazia</h3>
+                        <p>Nenhum item encontrado.</p>
+                    </div>
+                `;
+            }
+            
+            container.innerHTML = html;
+        }
+
+        function getFileIcon(type) {
+            const icons = { pdf: 'fas fa-file-pdf', doc: 'fas fa-file-word', xls: 'fas fa-file-excel', img: 'fas fa-file-image', zip: 'fas fa-file-archive' };
+            return icons[type] || 'fas fa-file';
+        }
+
+        // UPLOAD COM DESCRIÇÃO
+        function handleFileUpload(event) {
+            const uploadedFile = event.target.files[0];
+            if (!uploadedFile) return;
+            
+            tempFileData = {
+                name: uploadedFile.name,
+                type: getFileType(uploadedFile.name),
+                size: formatFileSize(uploadedFile.size),
+                date: new Date().toLocaleDateString('pt-BR'),
+                file: uploadedFile
+            };
+            
+            document.getElementById('selectedFileName').innerHTML = `<i class="fas fa-file"></i> ${uploadedFile.name}`;
+            document.getElementById('fileDescription').value = '';
+            document.getElementById('uploadModal').classList.add('active');
+            event.target.value = '';
+        }
+
+        function confirmFileUpload() {
+            const description = document.getElementById('fileDescription').value.trim();
+            
+            if (!description) {
+                showToast('Por favor, adicione uma descrição!', 'error');
+                return;
+            }
+            
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                const newFile = {
+                    id: Date.now(),
+                    folderId: currentFolderId,
+                    name: tempFileData.name,
+                    type: tempFileData.type,
+                    size: tempFileData.size,
+                    date: tempFileData.date,
+                    description: description,
+                    data: e.target.result
+                };
+                
+                files.push(newFile);
+                localStorage.setItem('visao_files', JSON.stringify(files));
+                closeModal('uploadModal');
+                renderFiles(findFolder(folderStructure, currentFolderId));
+                showToast('Arquivo enviado!');
+                tempFileData = null;
+            };
+            reader.readAsDataURL(tempFileData.file);
+        }
+
+        function openEditDescription(fileId) {
+            const file = files.find(f => f.id === fileId);
+            if (!file) return;
+            
+            document.getElementById('editFileName').textContent = file.name;
+            document.getElementById('editFileDescription').value = file.description || '';
+            document.getElementById('editDescriptionModal').dataset.fileId = fileId;
+            document.getElementById('editDescriptionModal').classList.add('active');
+        }
+
+        function saveFileDescription() {
+            const fileId = parseInt(document.getElementById('editDescriptionModal').dataset.fileId);
+            const newDescription = document.getElementById('editFileDescription').value.trim();
+            
+            const file = files.find(f => f.id === fileId);
+            if (file) {
+                file.description = newDescription;
+                localStorage.setItem('visao_files', JSON.stringify(files));
+                renderFiles(findFolder(folderStructure, currentFolderId));
+                showToast('Descrição atualizada!');
+            }
+            closeModal('editDescriptionModal');
+        }
+
+        function getFileType(filename) {
+            const ext = filename.split('.').pop().toLowerCase();
+            if (['pdf'].includes(ext)) return 'pdf';
+            if (['doc', 'docx'].includes(ext)) return 'doc';
+            if (['xls', 'xlsx'].includes(ext)) return 'xls';
+            if (['jpg', 'jpeg', 'png', 'gif'].includes(ext)) return 'img';
+            if (['zip', 'rar'].includes(ext)) return 'zip';
+            return 'doc';
+        }
+
+        function formatFileSize(bytes) {
+            if (bytes === 0) return '0 Bytes';
+            const k = 1024;
+            const sizes = ['Bytes', 'KB', 'MB', 'GB'];
+            const i = Math.floor(Math.log(bytes) / Math.log(k));
+            return Math.round(bytes / Math.pow(k, i) * 100) / 100 + ' ' + sizes[i];
+        }
+
+        function downloadFile(fileId) {
+            const file = files.find(f => f.id === fileId);
+            if (file?.data) {
+                const a = document.createElement('a');
+                a.href = file.data;
+                a.download = file.name;
+                a.click();
+                showToast('Download iniciado!');
+            }
+        }
+
+        function deleteFile(fileId) {
+            if (!confirm('Excluir arquivo?')) return;
+            files = files.filter(f => f.id !== fileId);
+            localStorage.setItem('visao_files', JSON.stringify(files));
+            renderFiles(findFolder(folderStructure, currentFolderId));
+            showToast('Arquivo excluído!');
+        }
+
+        function createFolder() {
+            const isAdmin = currentUser && currentUser.role === 'admin';
+            if (!isAdmin) {
+                showToast('Apenas administradores podem criar pastas!', 'error');
+                return;
+            }
+            
+            const name = document.getElementById('newFolderName').value.trim();
+            if (!name) {
+                showToast('Digite um nome!', 'error');
+                return;
+            }
+            
+            const restricted = document.getElementById('newFolderRestricted').checked;
+            const newId = 'folder_' + Date.now();
+            
+            folderStructure[0].children.push({
+                id: newId,
+                name: name,
+                type: 'folder',
+                parentId: 'root',
+                restricted: restricted,
+                children: []
+            });
+            
+            localStorage.setItem('visao_folders', JSON.stringify(folderStructure));
+            closeModal('createFolderModal');
+            renderTree();
+            showToast(restricted ? 'Pasta restrita criada!' : 'Pasta criada!');
+        }
+
+        function createSubfolder() {
+            const isAdmin = currentUser && currentUser.role === 'admin';
+            if (!isAdmin) return;
+            
+            const name = document.getElementById('subfolderName').value.trim();
+            if (!name) {
+                showToast('Digite um nome!', 'error');
+                return;
+            }
+            
+            const parent = findFolder(folderStructure, currentFolderId);
+            if (!parent.children) parent.children = [];
+            
+            parent.children.push({
+                id: 'subfolder_' + Date.now(),
+                name: name,
+                type: 'folder',
+                parentId: currentFolderId,
+                restricted: parent.restricted,
+                children: []
+            });
+            
+            localStorage.setItem('visao_folders', JSON.stringify(folderStructure));
+            closeModal('createSubfolderModal');
+            openFolder(currentFolderId);
+            showToast('Subpasta criada!');
+        }
+
+        function openCreateFolderModal() {
+            const isAdmin = currentUser && currentUser.role === 'admin';
+            if (!isAdmin) {
+                showToast('Apenas administradores!', 'error');
+                return;
+            }
+            document.getElementById('newFolderName').value = '';
+            document.getElementById('newFolderRestricted').checked = false;
+            document.getElementById('createFolderModal').classList.add('active');
+        }
+
+        function openCreateSubfolderModal() {
+            const isAdmin = currentUser && currentUser.role === 'admin';
+            if (!isAdmin) return;
+            const current = findFolder(folderStructure, currentFolderId);
+            document.getElementById('parentFolderName').textContent = current.name;
+            document.getElementById('subfolderName').value = '';
+            document.getElementById('createSubfolderModal').classList.add('active');
+        }
+
+        function startRename(id, type) {
+            renameTarget = { id, type };
+            const name = type === 'folder' ? findFolder(folderStructure, id).name : files.find(f => f.id === id).name;
+            document.getElementById('renameInput').value = name;
+            document.getElementById('renameModal').classList.add('active');
+        }
+
+        function confirmRename() {
+            const newName = document.getElementById('renameInput').value.trim();
+            if (!newName || !renameTarget) return;
+            
+            if (renameTarget.type === 'folder') {
+                findFolder(folderStructure, renameTarget.id).name = newName;
+                localStorage.setItem('visao_folders', JSON.stringify(folderStructure));
+            } else {
+                files.find(f => f.id === renameTarget.id).name = newName;
+                localStorage.setItem('visao_files', JSON.stringify(files));
+            }
+            
+            closeModal('renameModal');
+            renderTree();
+            renderFiles(findFolder(folderStructure, currentFolderId));
+            showToast('Renomeado!');
+        }
+
+        function deleteFolder(folderId) {
+            if (!confirm('Excluir pasta e todo conteúdo?')) return;
+            
+            removeFolderFromTree(folderStructure, folderId);
+            files = files.filter(f => f.folderId !== folderId);
+            localStorage.setItem('visao_folders', JSON.stringify(folderStructure));
+            localStorage.setItem('visao_files', JSON.stringify(files));
+            renderTree();
+            openFolder('root');
+            showToast('Pasta excluída!');
+        }
+
+        function removeFolderFromTree(nodes, id) {
+            for (let i = nodes.length - 1; i >= 0; i--) {
+                if (nodes[i].id === id) {
+                    nodes.splice(i, 1);
+                    return true;
+                }
+                if (nodes[i].children && removeFolderFromTree(nodes[i].children, id)) return true;
+            }
+            return false;
+        }
+
+        function closeModal(id) {
+            document.getElementById(id).classList.remove('active');
+        }
+
+        function showToast(message, type = 'success') {
+            const toast = document.getElementById('toast');
+            toast.textContent = message;
+            toast.className = 'toast show ' + (type === 'error' ? 'error' : '');
+            setTimeout(() => toast.classList.remove('show'), 3000);
+        }
+
+        function filterItems() {
+            const term = document.getElementById('searchInput').value.toLowerCase();
+            document.querySelectorAll('.item-card').forEach(card => {
+                const name = card.querySelector('.item-name').textContent.toLowerCase();
+                const desc = card.querySelector('.item-description')?.textContent.toLowerCase() || '';
+                card.style.display = (name.includes(term) || desc.includes(term)) ? 'block' : 'none';
+            });
+        }
+
+        document.addEventListener('click', (e) => {
+            if (!e.target.closest('.context-menu')) {
+                document.getElementById('contextMenu').classList.remove('active');
+            }
+            if (e.target.classList.contains('modal')) {
+                e.target.classList.remove('active');
+            }
+        });
+    </script>
+</body>
+</html>
